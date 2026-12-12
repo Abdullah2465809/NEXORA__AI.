@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXORA AI — Ask anything. Create anything.</title>
+  <style>
+    :root {
+      --primary: #0077e6;
+      --primary-dark: #005bb5;
+      --accent: #00a8ff;
+      --text-dark: #0f172a;
+      --text-muted: #334155;
+      --border-blue: rgba(0, 119, 230, 0.35);
+      --shadow-soft: 0 10px 30px rgba(0, 102, 204, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text-dark);
+      background-color: #d8eeff;
+      background-image:
+        linear-gradient(125deg,
+          rgba(0, 132, 255, 0.42) 0%,
+          rgba(186, 226, 255, 0.65) 18%,
+          rgba(255, 255, 255, 0.92) 34%,
+          rgba(165, 216, 255, 0.55) 50%,
+          rgba(255, 255, 255, 0.90) 68%,
+          rgba(0, 136, 255, 0.48) 86%,
+          rgba(0, 102, 220, 0.70) 100%
+        ),
+        radial-gradient(circle at 15% 20%, rgba(255,255,255,0.85), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(0, 140, 255, 0.35), transparent 50%);
+      background-attachment: fixed;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        130deg,
+        rgba(255, 255, 255, 0.28) 0px,
+        rgba(255, 255, 255, 0.28) 60px,
+        rgba(0, 140, 255, 0.08) 60px,
+        rgba(0, 140, 255, 0.08) 140px
+      );
+      z-index: 0;
+    }
+
+    /* ================= ENTRY GATE (ID OR GUEST MODE) ================= */
+    #entryGate {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(216, 238, 255, 0.72);
+      backdrop-filter: blur(16px);
+    }
+
+    .gate-card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(0, 119, 230, 0.4);
+      border-radius: 26px;
+      padding: 30px 26px;
+      box-shadow: 0 20px 50px rgba(0, 85, 170, 0.2);
+      text-align: center;
+      animation: slideUp 0.25s ease;
+    }
+
+    .gate-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #0b192c;
+      margin-bottom: 6px;
+    }
+
+    .gate-subtitle {
+      font-size: 14.5px;
+      color: #334155;
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .mode-switch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .mode-tab {
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(0, 119, 230, 0.3);
+      background: #f8fbff;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, #1493ff, #0066cc);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(0, 102, 204, 0.28);
+    }
+
+    .gate-panel {
+      text-align: left;
+      background: rgba(240, 248, 255, 0.85);
+      border: 1px solid rgba(0, 119, 230, 0.25);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .gate-label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0b192c;
+      margin-bottom: 7px;
+    }
+
+    .gate-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(0, 119, 230, 0.35);
+      background: #ffffff;
+      font-size: 15px;
+      color: #0f172a;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .gate-input:focus {
+      border-color: var(--primary);
+    }
+
+    .gate-error {
+      color: #dc2626;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      min-height: 18px;
+    }
+
+    .gate-primary-btn {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #1493ff, #0066cc);
+      color: #ffffff;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 102, 204, 0.32);
+      transition: transform 0.2s;
+    }
+
+    .gate-primary-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    /* ================= NAVBAR ================= */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 68px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(235, 246, 255, 0.75);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(0, 119, 230, 0.22);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--text-dark);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: 0.4px;
+      color: #0b192c;
+    }
+
+    .nav-divider {
+      width: 1.5px;
+      height: 26px;
+      background: rgba(15, 23, 42, 0.35);
+      margin: 0 4px;
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .nav-pills span.dot {
+      color: #0066cc;
+      font-weight: 900;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-chip {
+      font-size: 13px;
+      font-weight: 700;
+      color: #005bb5;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(0, 119, 230, 0.32);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .btn-new-chat {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(0, 119, 230, 0.45);
+      background: rgba(255, 255, 255, 0.88);
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0, 119, 230, 0.08);
+    }
+
+    .btn-new-chat:hover {
+      background: #ffffff;
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .profile-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #1e90ff, #0066cc);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
+      transition: transform 0.2s ease;
+    }
+
+    .profile-btn:hover {
+      transform: scale(1.06);
+    }
+    /* ================= MAIN CONTAINER ================= */
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 20px 28px;
+    }
+
+    /* ================= HERO VIEW ================= */
+    #heroView {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 12px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .hero-logo-wrap {
+      position: relative;
+      margin-bottom: 14px;
+      filter: drop-shadow(0 12px 22px rgba(0, 119, 230, 0.32));
+    }
+
+    .hero-glow-line {
+      width: 240px;
+      height: 3px;
+      margin: 6px auto 18px;
+      background: radial-gradient(circle, #0088ff 0%, rgba(0, 136, 255, 0) 75%);
+    }
+
+    .hero-title {
+      font-size: clamp(30px, 4.5vw, 46px);
+      font-weight: 800;
+      color: #0b192c;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+    }
+
+    .hero-title span {
+      color: #0077e6;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(15px, 2vw, 18.5px);
+      color: #1e293b;
+      max-width: 680px;
+      line-height: 1.5;
+      margin-bottom: 34px;
+    }
+
+    .hero-subtitle strong {
+      font-weight: 700;
+      color: #0b192c;
+    }
+
+    /* ================= CHAT VIEW ================= */
+    #chatView {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      gap: 20px;
+      padding-bottom: 24px;
+      overflow-y: auto;
+    }
+
+    .msg-row-user {
+      display: flex;
+      justify-content: flex-end;
+      animation: slideUp 0.25s ease;
+    }
+
+    .user-bubble {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(0, 119, 230, 0.28);
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 15.5px;
+      font-weight: 500;
+      color: #0f172a;
+      max-width: 75%;
+      box-shadow: 0 4px 14px rgba(0, 102, 204, 0.08);
+      word-wrap: break-word;
+    }
+
+    .user-uploaded-thumb {
+      display: block;
+      max-width: 180px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(0, 119, 230, 0.3);
+    }
+
+    .msg-row-ai {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      animation: slideUp 0.3s ease;
+    }
+
+    .ai-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid rgba(0, 119, 230, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(0, 102, 204, 0.12);
+    }
+
+    .ai-card {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(0, 119, 230, 0.32);
+      border-radius: 20px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow-soft);
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: #0f172a;
+    }
+
+    .ai-card p {
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+
+    .ai-msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-listen-ai {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(0, 119, 230, 0.35);
+      background: rgba(255, 255, 255, 0.92);
+      color: #005bb5;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-listen-ai:hover {
+      background: rgba(0, 119, 230, 0.12);
+      border-color: #0077e6;
+    }
+
+    .btn-listen-ai.speaking {
+      background: linear-gradient(135deg, #1493ff, #0066cc);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .ai-visual-box {
+      margin-top: 14px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid rgba(0, 119, 230, 0.25);
+      background: #f0f8ff;
+    }
+
+    .ai-visual-box img {
+      width: 100%;
+      max-height: 310px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ai-visual-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.92);
+      border-top: 1px solid rgba(0, 119, 230, 0.18);
+    }
+
+    .btn-full-size {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: none;
+      border: none;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+
+    .btn-full-size:hover {
+      background: rgba(0, 119, 230, 0.1);
+      color: var(--primary);
+    }
+
+    .lang-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: #0066cc;
+      background: rgba(0, 119, 230, 0.1);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* ================= PROMPT INPUT BOX ================= */
+    .prompt-wrapper {
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(0, 119, 230, 0.45);
+      border-radius: 24px;
+      padding: 14px 18px;
+      box-shadow: 0 12px 32px rgba(0, 102, 204, 0.14);
+      position: relative;
+    }
+
+    #uploadedPreviewBar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 6px 12px;
+      background: rgba(0, 119, 230, 0.08);
+      border-radius: 12px;
+      font-size: 13px;
+      color: #005bb5;
+    }
+
+    #uploadedPreviewBar img {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .prompt-input-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    #promptInput {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 16px;
+      color: #0f172a;
+      padding: 4px 4px;
+    }
+
+    #promptInput::placeholder {
+      color: #475569;
+    }
+
+    .prompt-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .left-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(0, 119, 230, 0.35);
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 119, 230, 0.12);
+    }
+
+    .lang-dropdown-wrap {
+      position: relative;
+    }
+
+    .lang-menu {
+      display: none;
+      position: absolute;
+      bottom: 48px;
+      left: 0;
+      min-width: 210px;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(0, 119, 230, 0.35);
+      border-radius: 16px;
+      padding: 6px;
+      box-shadow: 0 12px 28px rgba(0, 85, 170, 0.18);
+      z-index: 60;
+    }
+
+    .lang-menu.open {
+      display: block;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .lang-option {
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .lang-option:hover,
+    .lang-option.active {
+      background: rgba(0, 119, 230, 0.12);
+      color: #005bb5;
+      font-weight: 700;
+    }
+
+    .btn-ask-create {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #1493ff, #0066cc);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 102, 204, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .btn-ask-create:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(0, 102, 204, 0.45);
+    }
+
+    /* ================= HISTORY VIEW ================= */
+    #historyView {
+      display: none;
+      flex-direction: column;
+      padding: 26px 10px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .history-title-group h1 {
+      font-size: 36px;
+      font-weight: 800;
+      color: #0b192c;
+      margin-bottom: 4px;
+    }
+
+    .history-title-group p {
+      font-size: 16px;
+      color: #1e293b;
+    }
+
+    .btn-back-chat {
+      padding: 9px 22px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(0, 119, 230, 0.4);
+      background: rgba(255, 255, 255, 0.88);
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #0f172a;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-back-chat:hover {
+      background: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(0, 119, 230, 0.35);
+      border-radius: 20px;
+      padding: 16px 22px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 20px rgba(0, 102, 204, 0.08);
+    }
+
+    .history-item:hover {
+      background: rgba(255, 255, 255, 0.96);
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .history-item-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-chat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1e90ff, #0066cc);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .history-v-line {
+      width: 1.5px;
+      height: 38px;
+      background: rgba(0, 119, 230, 0.28);
+      flex-shrink: 0;
+    }
+
+    .history-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-text h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0b192c;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-text p {
+      font-size: 14px;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-left: 14px;
+      flex-shrink: 0;
+    }
+
+    .history-date {
+      font-size: 14px;
+      font-weight: 500;
+      color: #1e293b;
+    }
+
+    .btn-delete-chat {
+      background: none;
+      border: none;
+      color: #0077e6;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .btn-delete-chat:hover {
+      background: rgba(239, 68, 68, 0.12);
+      color: #dc2626;
+    }
+
+    .empty-history {
+      text-align: center;
+      padding: 48px 20px;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 20px;
+      border: 1.5px dashed rgba(0, 119, 230, 0.35);
+      color: #334155;
+      font-size: 16px;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 25, 44, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 22px;
+      max-width: 780px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .modal-card img {
+      width: 100%;
+      border-radius: 14px;
+      display: block;
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-close {
+      background: #f1f5f9;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .api-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 14.5px;
+      margin: 10px 0 16px;
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      gap: 5px;
+      padding: 6px 4px;
+    }
+    .typing-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #0077e6;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 720px) {
+      header { padding: 0 14px; }
+      .nav-pills, .nav-divider, .user-chip { display: none; }
+      .prompt-controls { flex-direction: column; align-items: stretch; }
+      .btn-ask-create { justify-content: center; }
+      .history-date { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= ACCESS GATE (BEFORE OPENING CHAT) ================= -->
+  <div id="entryGate">
+    <div class="gate-card">
+      <div style="display:flex; justify-content:center; margin-bottom:10px;">
+        <svg width="72" height="60" viewBox="0 0 120 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 72C28 84 88 52 108 24" stroke="#0284c7" stroke-width="7" stroke-linecap="round"/>
+          <path d="M28 80V22L60 62L92 22V80H76V46L60 66L44 46V80H28Z" fill="#0077e6"/>
+        </svg>
+      </div>
+      <h1 class="gate-title">NEXORA AI</h1>
+      <p class="gate-subtitle">
+        Choose how you want to continue — register/enter your <strong>ID</strong> for a private history, or use <strong>Guest Mode</strong>.
+      </p>
+
+      <div class="mode-switch-row">
+        <button type="button" id="tabIdMode" class="mode-tab active" onclick="switchGateTab('id')">
+          Register / ID Login
+        </button>
+        <button type="button" id="tabGuestMode" class="mode-tab" onclick="switchGateTab('guest')">
+          Guest Mode
+        </button>
+      </div>
+
+      <!-- ID Registration / Login Panel -->
+      <div id="idPanel" class="gate-panel">
+        <label for="userIdInput" class="gate-label">Enter Your ID</label>
+        <input
+          type="text"
+          id="userIdInput"
+          class="gate-input"
+          placeholder="e.g. user_101 or your_id"
+          onkeydown="if(event.key==='Enter') confirmEntry()"
+        />
+        <label for="userPinInput" class="gate-label">Optional Passcode / PIN (for ID protection)</label>
+        <input
+          type="password"
+          id="userPinInput"
+          class="gate-input"
+          style="margin-bottom:0;"
+          placeholder="Optional PIN"
+          onkeydown="if(event.key==='Enter') confirmEntry()"
+        />
+      </div>
+
+      <!-- Guest Panel -->
+      <div id="guestPanel" class="gate-panel" style="display:none;">
+        <p style="font-size:14px; color:#1e293b; line-height:1.55;">
+          You are entering <strong>Guest Mode</strong>. Your guest session gets its own isolated history space separate from registered IDs.
+        </p>
+      </div>
+
+      <div id="gateError" class="gate-error"></div>
+      <button type="button" class="gate-primary-btn" onclick="confirmEntry()">
+        Continue to Nexora AI →
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= TOP NAVBAR ================= -->
+  <header>
+    <div class="nav-left">
+      <div class="brand" onclick="startNewChat()">
+        <svg width="42" height="36" viewBox="0 0 120 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="nGrad1" x1="0" y1="0" x2="120" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="50%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#1d4ed8"/>
+            </linearGradient>
+            <linearGradient id="swooshGrad" x1="10" y1="80" x2="110" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0077e6"/>
+              <stop offset="50%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#005bb5"/>
+            </linearGradient>
+          </defs>
+          <path d="M12 72C28 84 88 52 108 24C112 18 102 12 90 18" stroke="url(#swooshGrad)" stroke-width="6" stroke-linecap="round"/>
+          <path d="M28 80V22L60 62L92 22V80H76V46L60 66L44 46V80H28Z" fill="url(#nGrad1)"/>
+          <polygon points="104,12 107,19 114,22 107,25 104,32 101,25 94,22 101,19" fill="#38bdf8"/>
+        </svg>
+        <span class="brand-title">NEXORA AI</span>
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-pills">
+        <span>Q&amp;A</span>
+        <span class="dot">•</span>
+        <span>All Languages</span>
+        <span class="dot">•</span>
+        <span>Images &amp; Posters</span>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <span id="activeUserChip" class="user-chip">Guest</span>
+      <button class="btn-new-chat" onclick="startNewChat()">
+        <span style="font-size:18px; line-height:1;">+</span> New Chat
+      </button>
+      <button class="profile-btn" title="Switch ID / Guest or API Settings" onclick="openSettingsModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN AREA ================= -->
+  <main>
+
+    <!-- 1. HERO / WELCOME SCREEN -->
+    <section id="heroView">
+      <div class="hero-logo-wrap">
+        <svg width="150" height="125" viewBox="0 0 120 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="heroN" x1="15" y1="15" x2="105" y2="85" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7dd3fc"/>
+              <stop offset="45%" stop-color="#0ea5e9"/>
+              <stop offset="100%" stop-color="#0369a1"/>
+            </linearGradient>
+            <linearGradient id="heroOrbit" x1="8" y1="78" x2="112" y2="22" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0284c7"/>
+              <stop offset="50%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#1d4ed8"/>
+            </linearGradient>
+          </defs>
+          <path d="M10 74C26 88 92 50 110 22C114 15 100 10 88 18" stroke="url(#heroOrbit)" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M27 82V20L60 61L93 20V82H76V46L60 66L44 46V82H27Z" fill="url(#heroN)"/>
+          <polygon points="103,10 106,18 114,21 106,24 103,32 100,24 92,21 100,18" fill="#0ea5e9"/>
+          <polygon points="14,68 16,73 21,75 16,77 14,82 12,77 7,75 12,73" fill="#0284c7"/>
+        </svg>
+      </div>
+      <div class="hero-glow-line"></div>
+      <h1 class="hero-title">Ask anything. <span>Create anything.</span></h1>
+      <p class="hero-subtitle">
+        Get accurate answers in <strong>any language</strong> — English, Urdu, Roman Urdu, Hindi, Arabic, Spanish, French, and more.
+      </p>
+    </section>
+
+    <!-- 2. ACTIVE CHAT MESSAGES VIEW -->
+    <section id="chatView"></section>
+
+    <!-- 3. BOTTOM PROMPT INPUT BAR -->
+    <section id="inputSection" class="prompt-wrapper">
+      <div id="uploadedPreviewBar">
+        <img id="uploadedThumb" src="" alt="Preview" />
+        <span id="uploadedFileName">Image attached</span>
+        <button onclick="clearUploadedImage()" style="margin-left:auto; border:none; background:none; color:#dc2626; font-weight:700; cursor:pointer;">✕</button>
+      </div>
+
+      <div class="prompt-input-row">
+        <input
+          type="text"
+          id="promptInput"
+          placeholder="Ask any question in any language — or describe an image, poster, banner, or logo to create..."
+          onkeydown="if(event.key==='Enter') handleSend()"
+        />
+      </div>
+
+      <div class="prompt-controls">
+        <div class="left-controls">
+          <input type="file" id="imageFileInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)" />
+          <button class="pill-btn" onclick="document.getElementById('imageFileInput').click()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0077e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+            Edit / Upload Image
+          </button>
+
+          <div class="lang-dropdown-wrap">
+            <button class="pill-btn" onclick="toggleLangMenu(event)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0077e6" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+              <span id="selectedLangLabel">Auto (All Languages)</span>
+              <span style="font-size:12px;">⌄</span>
+            </button>
+
+            <div class="lang-menu" id="langMenu">
+              <div class="lang-option active" onclick="selectLanguage('Auto (All Languages)', this)">Auto (All Languages)</div>
+              <div class="lang-option" onclick="selectLanguage('English', this)">English</div>
+              <div class="lang-option" onclick="selectLanguage('Hindi', this)">Hindi</div>
+              <div class="lang-option" onclick="selectLanguage('Urdu', this)">Urdu</div>
+              <div class="lang-option" onclick="selectLanguage('Roman Urdu', this)">Roman Urdu</div>
+              <div class="lang-option" onclick="selectLanguage('Arabic', this)">Arabic</div>
+              <div class="lang-option" onclick="selectLanguage('Spanish', this)">Spanish</div>
+              <div class="lang-option" onclick="selectLanguage('French', this)">French</div>
+            </div>
+          </div>
+
+          <button class="pill-btn" onclick="showHistoryView()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0077e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            History
+          </button>
+        </div>
+
+        <button class="btn-ask-create" onclick="handleSend()">
+          Ask / Create <span style="font-size:17px;">↑</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. HISTORY VIEW -->
+    <section id="historyView">
+      <div class="history-header">
+        <div class="history-title-group">
+          <h1>Your history</h1>
+          <p>Every question and picture you have asked for.</p>
+        </div>
+        <button class="btn-back-chat" onclick="backToChat()">Back To Chat</button>
+      </div>
+
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+  </main>
+
+  <!-- ================= FULL SIZE IMAGE MODAL ================= -->
+  <div id="imageModal" class="modal-overlay" onclick="if(event.target===this) closeImageModal()">
+    <div class="modal-card">
+      <div class="modal-top">
+        <strong style="font-size:17px; color:#0b192c;">NEXORA AI — Visual Result</strong>
+        <div style="display:flex; gap:10px;">
+          <a id="downloadFullImg" download="nexora-image.png" class="pill-btn" style="text-decoration:none; padding:6px 14px; font-size:13px;">Download</a>
+          <button class="modal-close" onclick="closeImageModal()">✕</button>
+        </div>
+      </div>
+      <img id="modalFullImage" src="" alt="Full Size Visual" />
+    </div>
+  </div>
+
+  <!-- ================= ACCOUNT & API SETTINGS MODAL ================= -->
+  <div id="settingsModal" class="modal-overlay" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-top">
+        <strong style="font-size:18px; color:#0b192c;">Account &amp; Nexaura AI Settings</strong>
+        <button class="modal-close" onclick="closeSettingsModal()">✕</button>
+      </div>
+      <p id="currentSessionSummary" style="font-size:14px; color:#0f172a; font-weight:600; margin-bottom:10px;"></p>
+      <button class="pill-btn" style="margin-bottom:16px;" onclick="switchAccountGate()">
+        Switch ID / Guest Mode
+      </button>
+
+      <p style="font-size:13.5px; color:#334155; line-height:1.5;">
+        Optional: Add or update your <strong>API Key</strong> for live AI answers tailored directly to any question.
+      </p>
+      <input type="password" id="geminiApiKeyInput" class="api-input" placeholder="Paste API Key here..." />
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="pill-btn" onclick="closeSettingsModal()">Cancel</button>
+        <button class="btn-ask-create" onclick="saveApiKey()">Save Key</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // ================= ISOLATED USER / GUEST SESSION STATE =================
+    const EMBEDDED_API_KEY = 'AQ.Ab8RN6K9ScdETqQhDdW0KkoI-Nn_KorhtZKBjVrARE-gRFpdYQ';
+
+    let gateMode = 'id';
+    let currentSessionKey = null;
+    let currentDisplayLabel = '';
+    let chats = [];
+    let currentChatId = null;
+    let selectedLanguage = 'Auto (All Languages)';
+    let uploadedImageDataUrl = null;
+    let geminiApiKey = localStorage.getItem('nexora_gemini_key') || EMBEDDED_API_KEY;
+    let activeSpeakingIndex = null;
+
+    function switchGateTab(mode) {
+      gateMode = mode;
+      document.getElementById('gateError').textContent = '';
+      document.getElementById('tabIdMode').classList.toggle('active', mode === 'id');
+      document.getElementById('tabGuestMode').classList.toggle('active', mode === 'guest');
+      document.getElementById('idPanel').style.display = mode === 'id' ? 'block' : 'none';
+      document.getElementById('guestPanel').style.display = mode === 'guest' ? 'block' : 'none';
+    }
+
+    function confirmEntry() {
+      const errEl = document.getElementById('gateError');
+      errEl.textContent = '';
+
+      if (gateMode === 'id') {
+        const rawId = document.getElementById('userIdInput').value.trim();
+        const pin = document.getElementById('userPinInput').value;
+
+        if (!rawId) {
+          errEl.textContent = 'Please enter an ID to register or log in.';
+          return;
+        }
+
+        const safeId = rawId.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+        const registryKey = 'nexora_id_registry';
+        const registry = JSON.parse(localStorage.getItem(registryKey) || '{}');
+        const pinHash = pin ? btoa(unescape(encodeURIComponent(pin))) : '';
+
+        if (registry[safeId]) {
+          if (registry[safeId].pinHash && registry[safeId].pinHash !== pinHash) {
+            errEl.textContent = 'Incorrect PIN for this ID.';
+            return;
+          }
+        } else {
+          registry[safeId] = {
+            id: rawId,
+            pinHash: pinHash,
+            createdAt: Date.now()
+          };
+          localStorage.setItem(registryKey, JSON.stringify(registry));
+        }
+
+        currentSessionKey = 'nexora_chats_id_' + safeId;
+        currentDisplayLabel = 'ID: ' + rawId;
+      } else {
+        let guestId = sessionStorage.getItem('nexora_guest_session_id');
+        if (!guestId) {
+          guestId = 'guest_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          sessionStorage.setItem('nexora_guest_session_id', guestId);
+        }
+        currentSessionKey = 'nexora_chats_' + guestId;
+        currentDisplayLabel = 'Guest Mode';
+      }
+
+      stopAllSpeech();
+      loadUserChats();
+      document.getElementById('activeUserChip').textContent = currentDisplayLabel;
+      document.getElementById('entryGate').style.display = 'none';
+      startNewChat();
+    }
+
+    function switchAccountGate() {
+      stopAllSpeech();
+      closeSettingsModal();
+      document.getElementById('userIdInput').value = '';
+      document.getElementById('userPinInput').value = '';
+      document.getElementById('gateError').textContent = '';
+      document.getElementById('entryGate').style.display = 'flex';
+    }
+
+    function loadUserChats() {
+      if (!currentSessionKey) {
+        chats = [];
+        return;
+      }
+      chats = JSON.parse(localStorage.getItem(currentSessionKey) || '[]');
+    }
+
+    function saveChats() {
+      if (!currentSessionKey) return;
+      localStorage.setItem(currentSessionKey, JSON.stringify(chats));
+    }
+
+    // ================= NAVIGATION & VIEWS =================
+    function startNewChat() {
+      stopAllSpeech();
+      currentChatId = null;
+      clearUploadedImage();
+      document.getElementById('promptInput').value = '';
+      document.getElementById('chatView').innerHTML = '';
+      document.getElementById('chatView').style.display = 'none';
+      document.getElementById('historyView').style.display = 'none';
+      document.getElementById('heroView').style.display = 'flex';
+      document.getElementById('inputSection').style.display = 'block';
+    }
+
+    function showHistoryView() {
+      stopAllSpeech();
+      document.getElementById('heroView').style.display = 'none';
+      document.getElementById('chatView').style.display = 'none';
+      document.getElementById('inputSection').style.display = 'none';
+      document.getElementById('historyView').style.display = 'flex';
+      renderHistoryList();
+    }
+
+    function backToChat() {
+      stopAllSpeech();
+      document.getElementById('historyView').style.display = 'none';
+      document.getElementById('inputSection').style.display = 'block';
+      if (currentChatId) {
+        document.getElementById('heroView').style.display = 'none';
+        document.getElementById('chatView').style.display = 'flex';
+      } else {
+        document.getElementById('heroView').style.display = 'flex';
+        document.getElementById('chatView').style.display = 'none';
+      }
+    }
+
+    function openChatFromHistory(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      if (!chat) return;
+      stopAllSpeech();
+      currentChatId = chat.id;
+      document.getElementById('historyView').style.display = 'none';
+      document.getElementById('heroView').style.display = 'none';
+      document.getElementById('chatView').style.display = 'flex';
+      document.getElementById('inputSection').style.display = 'block';
+      renderChatMessages(chat);
+    }
+
+    function deleteChat(e, chatId) {
+      e.stopPropagation();
+      chats = chats.filter(c => c.id !== chatId);
+      saveChats();
+      if (currentChatId === chatId) currentChatId = null;
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyList');
+      if (chats.length === 0) {
+        container.innerHTML = `<div class="empty-history">No chats in ${escapeHtml(currentDisplayLabel)} history yet.</div>`;
+        return;
+      }
+      container.innerHTML = chats.map(chat => `
+        <div class="history-item" onclick="openChatFromHistory('${chat.id}')">
+          <div class="history-item-left">
+            <div class="history-chat-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                <circle cx="9" cy="10" r="1" fill="currentColor"/>
+                <circle cx="12" cy="10" r="1" fill="currentColor"/>
+                <circle cx="15" cy="10" r="1" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="history-v-line"></div>
+            <div class="history-text">
+              <h3>${escapeHtml(chat.title)}</h3>
+              <p>${escapeHtml(chat.preview)}</p>
+            </div>
+          </div>
+          <div class="history-item-right">
+            <span class="history-date">${chat.timestamp}</span>
+            <button class="btn-delete-chat" title="Delete chat" onclick="deleteChat(event, '${chat.id}')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                <line x1="10" y1="11" x2="10" y2="17"/>
+                <line x1="14" y1="11" x2="14" y2="17"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ================= LANGUAGE & IMAGE UPLOAD =================
+    function toggleLangMenu(e) {
+      e.stopPropagation();
+      document.getElementById('langMenu').classList.toggle('open');
+    }
+
+    document.addEventListener('click', () => {
+      document.getElementById('langMenu').classList.remove('open');
+    });
+
+    function selectLanguage(lang, el) {
+      selectedLanguage = lang;
+      document.getElementById('selectedLangLabel').textContent = lang;
+      document.querySelectorAll('.lang-option').forEach(opt => opt.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('langMenu').classList.remove('open');
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedImageDataUrl = e.target.result;
+        document.getElementById('uploadedThumb').src = uploadedImageDataUrl;
+        document.getElementById('uploadedFileName').textContent = file.name;
+        document.getElementById('uploadedPreviewBar').style.display = 'flex';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearUploadedImage() {
+      uploadedImageDataUrl = null;
+      document.getElementById('imageFileInput').value = '';
+      document.getElementById('uploadedPreviewBar').style.display = 'none';
+    }
+    // ================= SEND & DIRECT QUESTION-BASED RESPONSE =================
+    async function handleSend() {
+      if (!currentSessionKey) {
+        document.getElementById('entryGate').style.display = 'flex';
+        return;
+      }
+
+      const inputEl = document.getElementById('promptInput');
+      const query = inputEl.value.trim();
+      if (!query && !uploadedImageDataUrl) return;
+
+      stopAllSpeech();
+
+      const userPrompt = query || 'Process this image';
+      const attachedImg = uploadedImageDataUrl;
+
+      inputEl.value = '';
+      clearUploadedImage();
+
+      document.getElementById('heroView').style.display = 'none';
+      document.getElementById('historyView').style.display = 'none';
+      document.getElementById('chatView').style.display = 'flex';
+
+      let chat = chats.find(c => c.id === currentChatId);
+      if (!chat) {
+        chat = {
+          id: 'chat_' + Date.now(),
+          title: userPrompt,
+          preview: 'Answering...',
+          timestamp: formatNow(),
+          messages: []
+        };
+        chats.unshift(chat);
+        currentChatId = chat.id;
+      }
+
+      chat.messages.push({
+        role: 'user',
+        text: userPrompt,
+        uploadedImg: attachedImg
+      });
+      chat.timestamp = formatNow();
+      saveChats();
+      renderChatMessages(chat);
+
+      const chatView = document.getElementById('chatView');
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'msg-row-ai';
+      typingDiv.id = 'typingRow';
+      typingDiv.innerHTML = `
+        <div class="ai-avatar">${getSmallLogoSvg()}</div>
+        <div class="ai-card" style="max-width:140px;">
+          <div class="typing-dots"><span></span><span></span><span></span></div>
+        </div>
+      `;
+      chatView.appendChild(typingDiv);
+      chatView.scrollTop = chatView.scrollHeight;
+
+      const aiReply = await generateDirectAnswerWithImage(chat.messages, userPrompt, selectedLanguage, attachedImg);
+
+      document.getElementById('typingRow')?.remove();
+      chat.messages.push(aiReply);
+      chat.preview = aiReply.answer.slice(0, 90);
+      saveChats();
+      renderChatMessages(chat);
+    }
+
+    function renderChatMessages(chat) {
+      const chatView = document.getElementById('chatView');
+      chatView.innerHTML = chat.messages.map((msg, idx) => {
+        if (msg.role === 'user') {
+          return `
+            <div class="msg-row-user">
+              <div class="user-bubble">
+                ${msg.uploadedImg ? `<img src="${msg.uploadedImg}" class="user-uploaded-thumb" alt="Uploaded" />` : ''}
+                ${escapeHtml(msg.text)}
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="msg-row-ai">
+              <div class="ai-avatar">${getSmallLogoSvg()}</div>
+              <div class="ai-card">
+                <p id="aiText_${idx}" style="margin-bottom:8px;">${escapeHtml(msg.answer)}</p>
+                <div class="ai-msg-actions">
+                  <button type="button" class="btn-listen-ai" id="listenBtn_${idx}" onclick="toggleSpeakAnswer(${idx}, '${escapeJsAttr(msg.language || 'Auto (All Languages)')}')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                    <span id="listenLabel_${idx}">Listen</span>
+                  </button>
+                </div>
+                ${msg.imageUrl ? `
+                  <div class="ai-visual-box">
+                    <img src="${msg.imageUrl}" alt="Generated Image" />
+                    <div class="ai-visual-footer">
+                      <button class="btn-full-size" onclick="openImageModal('${msg.imageUrl}')">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                          <polyline points="7 10 12 15 17 10"/>
+                          <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Open full size
+                      </button>
+                      <span class="lang-badge">${escapeHtml(msg.language || 'Auto')}</span>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+      chatView.scrollTop = chatView.scrollHeight;
+    }
+
+    // ================= READ / SPEAK ANSWER (TEXT-TO-SPEECH) =================
+    function stopAllSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (activeSpeakingIndex !== null) {
+        const prevBtn = document.getElementById(`listenBtn_${activeSpeakingIndex}`);
+        const prevLabel = document.getElementById(`listenLabel_${activeSpeakingIndex}`);
+        if (prevBtn) prevBtn.classList.remove('speaking');
+        if (prevLabel) prevLabel.textContent = 'Listen';
+        activeSpeakingIndex = null;
+      }
+    }
+
+    function pickVoiceForText(text, selectedLang) {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+
+      let targetPrefix = 'en';
+      if (selectedLang === 'Hindi' || /[\u0900-\u097F]/.test(text)) targetPrefix = 'hi';
+      else if (selectedLang === 'Urdu' || /[\u0600-\u06FF]/.test(text)) targetPrefix = 'ur';
+      else if (selectedLang === 'Spanish') targetPrefix = 'es';
+      else if (selectedLang === 'French') targetPrefix = 'fr';
+      else if (selectedLang === 'Arabic') targetPrefix = 'ar';
+
+      return voices.find(v => v.lang && v.lang.toLowerCase().startsWith(targetPrefix)) || voices[0];
+    }
+
+    function toggleSpeakAnswer(index, selectedLang) {
+      const textEl = document.getElementById(`aiText_${index}`);
+      if (!textEl) return;
+      const textToRead = textEl.textContent.trim();
+      if (!textToRead) return;
+
+      if (!('speechSynthesis' in window)) {
+        alert('Text-to-speech is not supported in this browser.');
+        return;
+      }
+
+      if (activeSpeakingIndex === index && window.speechSynthesis.speaking) {
+        stopAllSpeech();
+        return;
+      }
+
+      stopAllSpeech();
+
+      const utterance = new SpeechSynthesisUtterance(textToRead);
+      const voice = pickVoiceForText(textToRead, selectedLang);
+      if (voice) utterance.voice = voice;
+      utterance.rate = 1;
+      utterance.pitch = 1;
+
+      const btn = document.getElementById(`listenBtn_${index}`);
+      const label = document.getElementById(`listenLabel_${index}`);
+      activeSpeakingIndex = index;
+      if (btn) btn.classList.add('speaking');
+      if (label) label.textContent = 'Stop';
+
+      utterance.onend = () => stopAllSpeech();
+      utterance.onerror = () => stopAllSpeech();
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // ================= ON-DEMAND IMAGE REQUEST CHECK =================
+    function shouldGenerateImage(promptText) {
+      const p = String(promptText || '').toLowerCase();
+      const triggers = [
+        'image', 'picture', 'photo', 'poster', 'banner', 'logo', 'draw', 'illustration', 'art', 'wallpaper',
+        'इमेज', 'तस्वीर', 'फोटो', 'पोस्टर', 'बैनर', 'लोगो', 'चित्र',
+        'تصویر', 'فوٹو', 'پوسٹر', 'بینر', 'لوگو',
+        'tasveer', 'image banao', 'photo banao', 'poster banao', 'logo banao', 'dikhao'
+      ];
+      return triggers.some(word => p.includes(word));
+    }
+
+    async function fetchFreeOnlineAnswer(prompt, lang) {
+      try {
+        const langNote = lang === 'Auto (All Languages)'
+          ? 'Reply in the same language as the user.'
+          : `Reply strictly in ${lang}.`;
+        const fullPrompt = `${langNote} Answer directly, clearly, and helpfully: ${prompt}`;
+        const url = `https://text.pollinations.ai/${encodeURIComponent(fullPrompt)}`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const replyText = (await res.text() || '').trim();
+        return replyText || null;
+      } catch (err) {
+        console.warn('Free online answer error:', err);
+        return null;
+      }
+    }
+
+    async function generateDirectAnswerWithImage(historyMessages, prompt, lang, attachedImg) {
+      const langInstruction = lang === 'Auto (All Languages)'
+        ? 'Reply in the same language as the user’s question.'
+        : `Reply strictly in ${lang}.`;
+
+      const wantsImage = Boolean(attachedImg) || shouldGenerateImage(prompt);
+      const cleanKey = String(geminiApiKey || '').trim();
+
+      if (cleanKey) {
+        try {
+          const contents = historyMessages.slice(-8).map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.role === 'user' ? m.text : (m.answer || '') }]
+          }));
+
+          const sysInstruction = `You are NEXORA AI. Answer the user's question directly, helpfully, and clearly. ${langInstruction}
+Return valid JSON with keys "answer" (string) and "visualCaption" (string, short 3-6 word caption if an image is requested, otherwise empty string "").`;
+
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cleanKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: sysInstruction }] },
+                contents: contents,
+                generationConfig: {
+                  responseMimeType: 'application/json',
+                  responseSchema: {
+                    type: 'OBJECT',
+                    properties: {
+                      answer: { type: 'STRING' },
+                      visualCaption: { type: 'STRING' }
+                    },
+                    required: ['answer']
+                  }
+                }
+              })
+            }
+          );
+
+          const data = await res.json();
+          const textPart = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (res.ok && textPart) {
+            const parsed = JSON.parse(textPart);
+            return {
+              role: 'ai',
+              language: lang,
+              answer: parsed.answer || 'No answer text returned.',
+              imageUrl: wantsImage ? (attachedImg || createTopicImageDataUrl(parsed.visualCaption || prompt)) : null
+            };
+          }
+        } catch (err) {
+          console.warn('Gemini call error, falling back:', err);
+        }
+      }
+
+      const freeOnlineReply = await fetchFreeOnlineAnswer(prompt, lang);
+      if (freeOnlineReply) {
+        return {
+          role: 'ai',
+          language: lang,
+          answer: freeOnlineReply,
+          imageUrl: wantsImage ? (attachedImg || createTopicImageDataUrl(prompt)) : null
+        };
+      }
+
+      await new Promise(r => setTimeout(r, 400));
+      const directAnswer = buildDirectLocalAnswer(prompt, lang, wantsImage);
+      return {
+        role: 'ai',
+        language: lang,
+        answer: directAnswer,
+        imageUrl: wantsImage ? (attachedImg || createTopicImageDataUrl(prompt)) : null
+      };
+    }
+
+    function buildDirectLocalAnswer(prompt, lang, wantsImage) {
+      const q = prompt.trim();
+      const qLower = q.toLowerCase();
+
+      if (/^(hi|hello|hey|namaste|salam|assalam)/i.test(qLower)) {
+        if (lang === 'Hindi') return 'नमस्ते! बताइए, आप क्या जानना या बनाना चाहते हैं?';
+        if (lang === 'Urdu') return 'السلام علیکم! بتائیے، آپ کیا پوچھنا یا بنانا چاہتے ہیں؟';
+        if (lang === 'Roman Urdu') return 'Salam! Bataiye, aap kya poochhna ya banana chahte hain?';
+        return 'Hello! What would you like to ask or create?';
+      }
+
+      if (qLower.includes('what is computer') || qLower.includes('computer kya hai') || qLower.includes('computer kia hai')) {
+        if (lang === 'Hindi') {
+          return 'कंप्यूटर एक इलेक्ट्रॉनिक मशीन है जो इनपुट (डेटा या निर्देश) लेती है, उसे प्रोसेस करती है, डेटा स्टोर करती है और ज़रूरत के हिसाब से आउटपुट (रिज़ल्ट) दिखाती है।';
+        }
+        if (lang === 'Urdu') {
+          return 'کمپیوٹر ایک برقی (الیکٹرانک) مشین ہے جو ان پٹ لیتی ہے، اس پر عمل (پروسیس) کرتی ہے، ڈیٹا محفوظ کرتی ہے اور نتیجہ (آؤٹ پٹ) دکھاتی ہے۔';
+        }
+        return 'A computer is an electronic device that takes input (data and instructions), processes it, stores information, and produces output.';
+      }
+
+      if (qLower.includes('what is ai') || qLower.includes('artificial intelligence')) {
+        return 'Artificial Intelligence (AI) is computer technology that enables systems to learn from data, recognize patterns, answer questions, and solve problems.';
+      }
+
+      if (wantsImage) {
+        return 'Image preview generated for your request.';
+      }
+
+      if (lang === 'Roman Urdu') {
+        return 'Abhi offline fallback chal raha hai. Network check karein ya Settings mein valid Gemini API key check karein.';
+      }
+      return 'Offline fallback is active. Check your connection or verify your API key in Settings.';
+    }
+
+    function createTopicImageDataUrl(topicText) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 380;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 960, 380);
+      grad.addColorStop(0, '#0ea5e9');
+      grad.addColorStop(0.55, '#0284c7');
+      grad.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 960, 380);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.beginPath();
+      ctx.arc(170, 95, 110, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(810, 290, 140, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(110, 80, 740, 220, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 16px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('NEXORA AI VISUAL', 480, 128);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px Segoe UI, sans-serif';
+      ctx.fillText(String(topicText).slice(0, 44), 480, 195);
+
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '17px Segoe UI, sans-serif';
+      ctx.fillText('Requested Image', 480, 248);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    // ================= MODALS & HELPERS =================
+    function openImageModal(url) {
+      document.getElementById('modalFullImage').src = url;
+      document.getElementById('downloadFullImg').href = url;
+      document.getElementById('imageModal').classList.add('open');
+    }
+
+    function closeImageModal() {
+      document.getElementById('imageModal').classList.remove('open');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('currentSessionSummary').textContent = 'Active Session: ' + currentDisplayLabel;
+      document.getElementById('geminiApiKeyInput').value = geminiApiKey;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function saveApiKey() {
+      geminiApiKey = document.getElementById('geminiApiKeyInput').value.trim();
+      localStorage.setItem('nexora_gemini_key', geminiApiKey);
+      closeSettingsModal();
+    }
+
+    function formatNow() {
+      const d = new Date();
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' +
+             d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJsAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function getSmallLogoSvg() {
+      return `
+        <svg width="28" height="24" viewBox="0 0 120 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 72C28 84 88 52 108 24" stroke="#0284c7" stroke-width="7" stroke-linecap="round"/>
+          <path d="M28 80V22L60 62L92 22V80H76V46L60 66L44 46V80H28Z" fill="#0077e6"/>
+        </svg>
+      `;
+    }
+  </script>
+</body>
+</html>
